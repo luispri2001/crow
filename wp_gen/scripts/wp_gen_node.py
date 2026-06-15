@@ -1,23 +1,52 @@
 #!/usr/bin/env python3
 
-import rospy
+import rclpy
+from rclpy.node import Node
 
-import numpy as np
+from wp_gen_core import WpGen
 
-from wp_gen.wp_gen import Wp_gen
 
-def main():
-    rospy.init_node('wp_gen_node')
+class WpGenNode(Node):
+    def __init__(self):
+        super().__init__('wp_gen')
 
-    rate = rospy.Rate(8) 
+        self.declare_parameter('row_height', 3.5)
+        self.declare_parameter('row_width', 4.0)
+        self.declare_parameter('img_height', 244)
+        self.declare_parameter('img_width', 244)
+        self.declare_parameter('waypoint_distance', 1.0)
+        self.declare_parameter('odom_topic', '/terrasentia/odom')
+        self.declare_parameter('odom_frame_id', 'terrasentia/odom')
+        self.declare_parameter('crop_lines_topic', '/terrasentia/crop_lines')
+        self.declare_parameter('goal_topic', '/terrasentia/goal')
+        self.declare_parameter('rate_hz', 8.0)
 
-    params = rospy.get_param("wp_gen/img")
+        self.wp_gen = WpGen(
+            node=self,
+            row_height=self.get_parameter('row_height').value,
+            row_width=self.get_parameter('row_width').value,
+            waypoint_distance=self.get_parameter('waypoint_distance').value,
+            img_height=self.get_parameter('img_height').value,
+            img_width=self.get_parameter('img_width').value,
+            odom_topic=self.get_parameter('odom_topic').value,
+            odom_frame_id=self.get_parameter('odom_frame_id').value,
+            crop_lines_topic=self.get_parameter('crop_lines_topic').value,
+            goal_topic=self.get_parameter('goal_topic').value,
+        )
 
-    wp_gen = Wp_gen(**params)
+        rate_hz = self.get_parameter('rate_hz').value
+        self.timer = self.create_timer(1.0 / rate_hz, self.wp_gen.run)
 
-    while not rospy.is_shutdown():
-        wp_gen.run()
-        rate.sleep()
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = WpGenNode()
+    try:
+        rclpy.spin(node)
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
+
 
 if __name__ == '__main__':
     main()

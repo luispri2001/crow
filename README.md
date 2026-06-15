@@ -41,12 +41,12 @@ If you find our work useful in your research, please consider citing our publica
 }
 ```
 
-## Instalation
+## Installation
 
 The requirements are not strict hard requirements, but there may be some differences in performance or compatibility (not tested).
 
-- Linux - Ubuntu 20.04
-- ROS Noetic
+- Linux - Ubuntu 22.04/24.04
+- ROS 2 Humble/Jazzy
 - Python3
 - CUDA
 
@@ -55,17 +55,20 @@ To install CasADi (an optimization framework), run:
 source install_casadi.sh
 ```
 
-To set up the environment needed:
+To set up the ROS 2 workspace:
 ```shell
-# Create a virtual environment
-python3 -m venv crow_env
-source crow_env/bin/activate
+mkdir -p ~/crow_ws/src
+cd ~/crow_ws/src
+git clone -b ros2 <your-fork-url> CROW
 
-# Install dependencies
-pip3 install -r requirements.txt
+cd ~/crow_ws
+rosdep install --from-paths src --ignore-src -r -y
+pip3 install -r src/CROW/requirements.txt
+colcon build --symlink-install
+source install/setup.bash
 ```
 
-If you prefer not to use a virtual environment, you can install the dependencies directly from `requirements.txt`.
+The ROS 2 port keeps the original package layout and topics while replacing `catkin`, `rospy`, `roscpp`, and XML launch files with `ament`, `rclpy`, `rclcpp`, and Python launch files.
 
 
 ## System Execution
@@ -80,7 +83,7 @@ Once the environment is set up, follow these steps
    Open a terminal and execute the following command:
 
    ```bash
-   rosrun inference RTInference.py
+   ros2 run inference RTInference.py
    ```
 
 2. **Run the waypoint generator and controller**
@@ -88,7 +91,14 @@ Once the environment is set up, follow these steps
     In another terminal, run:
 
     ```
-    roslaunch ilqr nav.launch
+    ros2 launch wp_gen wp_gen_test.launch.py
+    ros2 launch ilqr nav.launch.py
+    ```
+
+    To run the NMPC stack instead of iLQR:
+
+    ```bash
+    ros2 launch nmpc nav_crop.launch.py
     ```
 
 The system will begin controlling the robot towards the generated waypoints. You can visualize the process in RViz. If the waypoint generator or controller isn't performing robustly, you may need to adjust the parameters

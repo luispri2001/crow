@@ -18,7 +18,7 @@ The main script in this folder is **RTInference.py** (Real-Time Inference). It r
 To run the real-time inference script, execute the following command:
 
 ```bash
-rosrun inference RTInference.py
+ros2 run inference RTInference.py
 ```
 
 This will start the perception system and begin processing LiDAR data to detect crop rows and generate waypoints for navigation.

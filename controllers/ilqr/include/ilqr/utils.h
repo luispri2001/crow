@@ -3,23 +3,19 @@
 
 /**
  * @file utils.h
- * @brief Utils fuction to node initialization
+ * @brief Utility functions for node initialization.
  *
  * Authors: Francisco Affonso Pinto
- *          
  */
 
-/* Bibs */
 #include <iostream>
 #include <string>
 
-#include <ros/ros.h>
-#include <ros/console.h>
+#include <rclcpp/rclcpp.hpp>
 
-#include "ilqr/dynamics.h"
 #include "ilqr/cost.h"
+#include "ilqr/dynamics.h"
 
-// ANSI color codes
 #define RESET   "\033[0m"
 #define RED     "\033[31m"
 #define GREEN   "\033[32m"
@@ -29,8 +25,7 @@
 #define CYAN    "\033[36m"
 #define WHITE   "\033[37m"
 
-bool init_dynamics(Dynamics& dynamic, ros::NodeHandle& nh);
-bool init_cost(Cost& cost, ros::NodeHandle& nh);
-
+bool init_dynamics(Dynamics& dynamic, const rclcpp::Node::SharedPtr& node);
+bool init_cost(Cost& cost, const rclcpp::Node::SharedPtr& node);
 
 #endif // UTILS_H

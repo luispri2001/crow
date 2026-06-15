@@ -5,12 +5,11 @@ This folder contains the implementation of the NMPC (Non-linear Model Predictive
 ## Structure
 
 ### Files
-1. **controller.launch**: Launch file for running the NMPC controller node in ROS.
-2. **nav.launch**: Launch file for the navigation stack, which includes waypoint generation and NMPC control.
-3. **nav_crop.launch**: Launch file specifically designed for running the navigation stack in a crop environment.
+1. **controller.launch.py**: Launch file for running the NMPC controller node in ROS 2.
+2. **nav.launch.py**: Launch file for the navigation stack, which includes waypoint generation and NMPC control.
+3. **nav_crop.launch.py**: Launch file specifically designed for running the navigation stack in a crop environment.
 4. **nmpc_controller.py**: Main NMPC controller implementation. This script performs the optimization of the robot's trajectory using NMPC principles.
-5. **nmpc_node.py**: ROS node that integrates the NMPC controller into the navigation stack, handling real-time control and interactions with other modules.
-6. **setup.py**: Setup script to configure the NMPC package in the ROS environment. It uses the `catkin` build system to register the NMPC controller.
+5. **nmpc_node.py**: ROS 2 node that integrates the NMPC controller into the navigation stack, handling real-time control and interactions with other modules.
 
 ### Overview of NMPC
 

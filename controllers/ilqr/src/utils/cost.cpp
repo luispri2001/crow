@@ -66,13 +66,21 @@ double Cost::trajectory_cost(MatrixXd x, MatrixXd u, VectorXd xref)
 
     if (Nu != _N)
     {
-        ROS_ERROR_STREAM("Prediction Size (N) is diferente of action control size (Nu) - (" << _N << "!=" << Nu << ").");
+        RCLCPP_ERROR(
+            rclcpp::get_logger("ilqr.cost"),
+            "Prediction size (N) differs from action control size (Nu): %d != %zu.",
+            _N,
+            Nu);
         return -1;
     }
 
     if (Nu != (Nx -1))
     {
-        ROS_ERROR_STREAM("State size (Nx) or Action size (Nu) have wrong size - (Nx=" << Nx << "and Nu=" << Nu << ").");
+        RCLCPP_ERROR(
+            rclcpp::get_logger("ilqr.cost"),
+            "State size (Nx) or action size (Nu) has wrong size: Nx=%zu, Nu=%zu.",
+            Nx,
+            Nu);
         return -1;
     }
 

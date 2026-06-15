@@ -1,46 +1,50 @@
-#include <ros/ros.h>
-#include <ros/console.h>
 #include <iostream>
 
-#include "ilqr/dynamics.h"
+#include <rclcpp/rclcpp.hpp>
+
 #include "ilqr/cost.h"
+#include "ilqr/dynamics.h"
 #include "ilqr/ilqr.h"
 #include "ilqr/utils.h"
 
-int main(int argc, char** argv) 
+int main(int argc, char** argv)
 {
-    ros::init(argc, argv, "ilqr_node");
-    ros::NodeHandle nh;   
-    
-    int N;
-    float dt;
+    rclcpp::init(argc, argv);
+    auto node = rclcpp::Node::make_shared("ilqr_node");
+
+    int N = 15;
+    double dt = 0.1;
 
     Dynamics dynamic;
     Cost cost;
 
-    ros::Rate rate(12);
+    rclcpp::Rate rate(12);
 
-    if (!init_dynamics(dynamic, nh)) 
+    if (!init_dynamics(dynamic, node)) {
+        rclcpp::shutdown();
         return 1;
-
-    if (!init_cost(cost, nh))
-        return 1; 
-
-    nh.getParam("/controller/dynamics/dt", dt);
-    nh.getParam("/controller/cost/N", N);
-
-    iLQR control(nh, &dynamic, &cost,
-                dt, N);
-    
-    ROS_INFO_STREAM(GREEN << "iLQR Created!" << RESET);
-
-    while (ros::ok()) 
-    {
-        control.run();
-
-        rate.sleep();
-        ros::spinOnce();
     }
 
+    if (!init_cost(cost, node)) {
+        rclcpp::shutdown();
+        return 1;
+    }
+
+    node->declare_parameter<double>("controller.iLQR.dt", dt);
+    node->declare_parameter<int>("controller.iLQR.N", N);
+    node->get_parameter("controller.iLQR.dt", dt);
+    node->get_parameter("controller.iLQR.N", N);
+
+    iLQR control(node, &dynamic, &cost, dt, N);
+
+    RCLCPP_INFO(node->get_logger(), "%siLQR Created!%s", GREEN, RESET);
+
+    while (rclcpp::ok()) {
+        control.run();
+        rclcpp::spin_some(node);
+        rate.sleep();
+    }
+
+    rclcpp::shutdown();
     return 0;
 }

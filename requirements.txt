@@ -1,8 +1,6 @@
 casadi
 empy==3.3.4
-catkin_pkg
 pyyaml
-rospkg
 defusedxml
 setuptools
 customtkinter==5.1.2

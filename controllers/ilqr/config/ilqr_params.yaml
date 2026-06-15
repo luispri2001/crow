@@ -1,42 +1,28 @@
-## iterative Linear Quatratic Regulator
+ilqr_node:
+  ros__parameters:
+    "controller.iLQR.N": 15
+    "controller.iLQR.dt": 0.1
+    "controller.iLQR.v_ref": 0.2
+    "controller.iLQR.shoot_fac": 0.1
+    "controller.iLQR.max_iter": 50
+    "controller.iLQR.tol": 0.01
 
-controller/iLQR:
-  # Prediction Params
-  N:      &N  15
-  dt:     &dt 0.1
-  v_ref:      0.2
+    "controller.cost.N": 15
+    "controller.cost.Qf_x": 5.0
+    "controller.cost.Qf_y": 5.0
+    "controller.cost.Qf_theta": 1.0
+    "controller.cost.Q_x": 1.0
+    "controller.cost.Q_y": 1.0
+    "controller.cost.Q_theta": 2.5
+    "controller.cost.R_v": 0.1
+    "controller.cost.R_omega": 0.5
+    "controller.cost.v_max": 0.8
+    "controller.cost.omega_max": 0.5
+    "controller.cost.eps": 100
+    "controller.cost.t": 100
 
-  # Optimization Params
-  shoot_fac:  0.1     # Exponential factor (exp(fac*x))
-  max_iter:   50      # Max iterations of fit function
-  tol:        0.01    # Min tolerance for convergence
+    "controller.dynamics.dt": 0.1
+    "controller.dynamics.model": "error-tracking"
 
-controller/cost: 
-  N: *N
-  
-  # Weight Matrices
-  Qf_x:     5.0
-  Qf_y:     5.0
-  Qf_theta: 1.0
-
-  Q_x:      1.0
-  Q_y:      1.0
-  Q_theta:  2.5
-
-  R_v:      0.1
-  R_omega:  0.5
-
-  v_max:      0.8
-  omega_max:  0.5
-
-  eps: 100
-  t: 100
-
-controller/dynamics:
-  dt: *dt
-  model: "error-tracking"
-
-## Odometry Params
-odom:
-  topic: "/terrasentia/odom"
-  frame_id: "terrasentia/odom"
+    "odom.topic": "/terrasentia/odom"
+    "odom.frame_id": "terrasentia/odom"

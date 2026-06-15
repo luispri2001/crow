@@ -1,22 +1,18 @@
-## Nonlinear Model Predictive Control Params
-controller/NMPC: 
-# Optimization Setup
-  dt: 0.1 # Sampling time [s]
-  N:  15  # Prediction Horizon
-
-  # Weight Matrices
-  Q_x:      3.0 # X cost
-  Q_y:      3.0 # Y cost
-  Q_theta:  1.0 # Theta cost
-
-  R_v:      0.01 # Linear speed cost
-  R_omega:  0.5 # Angular speed cost
-
-  # Boundary Action Control
-  v_max:      0.8 # [m/s]
-  omega_max:  1.2 # [rad/s]
-
-## Odometry Params
-odom:
-  topic: "/terrasentia/will/odom"
-  frame_id: "/terrasentia/will/odom"
+nmpc_node:
+  ros__parameters:
+    "controller.NMPC.dt": 0.1
+    "controller.NMPC.N": 15
+    "controller.NMPC.Q_x": 3.0
+    "controller.NMPC.Q_y": 3.0
+    "controller.NMPC.Q_theta": 1.0
+    "controller.NMPC.R_v": 0.01
+    "controller.NMPC.R_omega": 0.5
+    "controller.NMPC.v_max": 0.8
+    "controller.NMPC.omega_max": 1.2
+    "odom.topic": "/terrasentia/will/odom"
+    "odom.frame_id": "/terrasentia/will/odom"
+    goal_topic: "/terrasentia/goal"
+    path_topic: "/terrasentia/path"
+    cmd_vel_topic: "/terrasentia/cmd_vel"
+    time_topic: "/terrasentia/ilqr_time"
+    rate_hz: 12.0

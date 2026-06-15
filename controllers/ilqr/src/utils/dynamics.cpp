@@ -57,7 +57,10 @@ Dynamics::Dynamics(double dt, std::string model)
     }
 
     else {
-        ROS_ERROR_STREAM("Not exist this dynamic model" << model);
+        RCLCPP_ERROR(
+            rclcpp::get_logger("ilqr.dynamics"),
+            "Dynamic model does not exist: %s",
+            model.c_str());
     }
 
     // Dynamics derivatives (Aproxximation for A and B --> x_dot = Ax + Bu)

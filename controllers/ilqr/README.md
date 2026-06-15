@@ -5,9 +5,9 @@ This folder contains the implementation of the iLQR (Iterative Linear Quadratic 
 ## Structure
 
 ### Files
-1. **controller.launch**: Launch file for running the iLQR controller node in ROS.
-2. **nav.launch**: Launch file for the navigation stack, including both waypoint generation and iLQR control.
-3. **ControllerTime.msg**: Defines a custom ROS message for managing timing and synchronization in the iLQR controller.
+1. **controller.launch.py**: Launch file for running the iLQR controller node in ROS 2.
+2. **nav.launch.py**: Launch file for the navigation stack, including both waypoint generation and iLQR control.
+3. **ControllerTime.msg**: Defines a custom ROS 2 message for managing timing and synchronization in the iLQR controller.
 4. **ilqr_node.cpp**: Main iLQR controller node implementation. It handles the control loop and runs the iLQR optimization in real-time.
 5. **ilqr.cpp**: Contains the core iLQR algorithm. This file defines how the iLQR optimizes the trajectory by minimizing the cost function.
 6. **dynamics.cpp**: Defines the system dynamics that the iLQR uses to predict the state evolution of the robot over time.

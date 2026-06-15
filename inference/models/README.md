@@ -28,5 +28,5 @@ The inference system loads these models automatically during runtime. To modify 
 When running the inference system:
 
 ```bash
-rosrun inference RTInference.py
-``` 
+ros2 run inference RTInference.py
+```

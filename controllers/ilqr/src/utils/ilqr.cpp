@@ -2,10 +2,10 @@
 
 #define PI 3.1415
 
-iLQR::iLQR(ros::NodeHandle nh, Dynamics* dynamic, Cost* cost, 
+iLQR::iLQR(rclcpp::Node::SharedPtr node, Dynamics* dynamic, Cost* cost,
             double dt, int N)
 {
-    _nh = nh;
+    _node = node;
     _dynamic = dynamic;
     _cost = cost;
 
@@ -39,14 +39,25 @@ iLQR::iLQR(ros::NodeHandle nh, Dynamics* dynamic, Cost* cost,
 
     _T = MatrixXd(3, 3);
 
-    nh.getParam("/odom/topic", _odom_topic);
-    nh.getParam("/odom/frame_id", _frame_id);
+    _node->declare_parameter<std::string>("odom.topic", "/terrasentia/odom");
+    _node->declare_parameter<std::string>("odom.frame_id", "terrasentia/odom");
+    _node->declare_parameter<int>("controller.iLQR.max_iter", 50);
+    _node->declare_parameter<double>("controller.iLQR.tol", 0.01);
+    _node->declare_parameter<double>("controller.iLQR.v_ref", 0.2);
+    _node->declare_parameter<double>("controller.iLQR.shoot_fac", 0.1);
 
-    nh.getParam("/controller/iLQR/max_iter", _max_iter);
-    nh.getParam("/controller/iLQR/tol", _tol);
+    double tol = 0.01;
+    double v_ref = 0.2;
 
-    nh.getParam("/controller/iLQR/v_ref", _v_ref);
-    nh.getParam("/controller/iLQR/shoot_fac", _shoot);
+    _node->get_parameter("odom.topic", _odom_topic);
+    _node->get_parameter("odom.frame_id", _frame_id);
+    _node->get_parameter("controller.iLQR.max_iter", _max_iter);
+    _node->get_parameter("controller.iLQR.tol", tol);
+    _node->get_parameter("controller.iLQR.v_ref", v_ref);
+    _node->get_parameter("controller.iLQR.shoot_fac", _shoot);
+
+    _tol = static_cast<float>(tol);
+    _v_ref = static_cast<float>(v_ref);
   
     _odom_msg.pose.pose.orientation.w = 1.0;
 
@@ -54,19 +65,25 @@ iLQR::iLQR(ros::NodeHandle nh, Dynamics* dynamic, Cost* cost,
     _goal_msg.pose.position.y = 0.0;
     _goal_msg.pose.orientation.w = 1.0;
 
-    _goal_sub = _nh.subscribe("terrasentia/goal", 10, &iLQR::_goal_callback, this);
-    _odom_sub = _nh.subscribe(_odom_topic, 10, &iLQR::_odom_callback, this);
+    _goal_sub = _node->create_subscription<geometry_msgs::msg::PoseStamped>(
+        "/terrasentia/goal",
+        10,
+        std::bind(&iLQR::_goal_callback, this, std::placeholders::_1));
+    _odom_sub = _node->create_subscription<nav_msgs::msg::Odometry>(
+        _odom_topic,
+        10,
+        std::bind(&iLQR::_odom_callback, this, std::placeholders::_1));
 
-    _path_pub = nh.advertise<nav_msgs::Path>("/terrasentia/path", 5);
-    _cmd_vel_pub = nh.advertise<geometry_msgs::TwistStamped>("/terrasentia/cmd_vel", 5);  
-    _time_pub = nh.advertise<ilqr::ControllerTime>("/terrasentia/ilqr_time", 5);  
+    _path_pub = _node->create_publisher<nav_msgs::msg::Path>("/terrasentia/path", 5);
+    _cmd_vel_pub = _node->create_publisher<geometry_msgs::msg::TwistStamped>("/terrasentia/cmd_vel", 5);
+    _time_pub = _node->create_publisher<ilqr::msg::ControllerTime>("/terrasentia/ilqr_time", 5);
 }
 
 void iLQR::run()
 {
     double odom_heading, goal_heading, heading;
     MatrixXd us(_N, _Nu);
-    ros::Time init = ros::Time::now();
+    rclcpp::Time init = _node->now();
 
     odom_heading = this->_get_heading(_odom_msg.pose.pose);
     goal_heading = this->_get_heading(_goal_msg.pose);
@@ -99,25 +116,28 @@ void iLQR::run()
 
     this->fit(us);
 
-    _time_msg.time = (ros::Time::now() - init).toSec();
+    _time_msg.time = static_cast<float>((_node->now() - init).seconds());
 
     _x0 = _x;
     this->_rollout(1);
 
-    geometry_msgs::PoseStamped pose;
+    geometry_msgs::msg::PoseStamped pose;
 
-    _path_msg.header.stamp = ros::Time::now();
+    _path_msg.header.stamp = _node->now();
     _path_msg.header.frame_id = _frame_id;
     pose.header.frame_id = _frame_id;
 
     for (int n=0; n<_N; n++)
     {
-        geometry_msgs::Quaternion q_euler = tf::createQuaternionMsgFromRollPitchYaw(0.0, 0.0, _xs(n, 2));
+        tf2::Quaternion q_euler;
+        q_euler.setRPY(0.0, 0.0, _xs(n, 2));
+        q_euler.normalize();
 
+        pose.header.stamp = _node->now();
         pose.pose.position.x = _xs(n, 0);
         pose.pose.position.y = _xs(n, 1);
 
-        pose.pose.orientation = q_euler;
+        pose.pose.orientation = tf2::toMsg(q_euler);
 
         _path_msg.poses.push_back(pose);
     }
@@ -127,14 +147,12 @@ void iLQR::run()
 
     _cmd_vel_msg.twist.linear.x = _us(0, 0);
     _cmd_vel_msg.twist.angular.z = _us(0, 1);
+    _cmd_vel_msg.header.stamp = _node->now();
+    _cmd_vel_msg.header.frame_id = _frame_id;
 
     _cmd_vel_pub.publish(_cmd_vel_msg);
     _time_pub.publish(_time_msg);
 
-    //ROS_INFO_STREAM("Run iLQR | State " << _x0(0) << " " << _x0(1) << " " << _x0(2) << 
-    //                        " | Reference " << _xref(0) << " " << _xref(1) << " " << _xref(2) << 
-    //                        " | Action control " << _us(0, 0) << " " << _us(0, 1 ) << 
-    //Z                        " | Time " << ros::Time::now() - init << " seconds");
 }
 
 void iLQR::fit(MatrixXd us)
@@ -147,24 +165,15 @@ void iLQR::fit(MatrixXd us)
     double min_regu  = 0.001;
 
     this->_rollout(0);
-    // ROS_INFO_STREAM("Rollout");
 
     _J = _cost->trajectory_cost(_xs, _us, _xref);
-    // ROS_INFO_STREAM("Trajectory cost: " << _J);
-
-    // ROS_INFO_STREAM("Init time " << ros::Time::now() - init);
 
     for (iter=0; iter<_max_iter; iter++)
     {
-        // ROS_INFO_STREAM("Iteration " << ros::Time::now() - init);
-
         this->_backward_pass(regu); 
-
-        // ROS_INFO_STREAM("Backward pass " << ros::Time::now() - init);
 
         if (std::abs(_delta_J) < _tol)
         {
-            // ROS_INFO_STREAM("Early stop | _delta_J" << _delta_J);
             break;
         }
 
@@ -172,8 +181,6 @@ void iLQR::fit(MatrixXd us)
         {
             this->_forward_pass(alpha);
             _J_new = _cost->trajectory_cost(_xs_new, _us_new, _xref);
-
-            // ROS_INFO_STREAM("Trying converge " << _J_new << " on " << _J );
 
             if (std::abs(_J_new) < std::abs(_J))
             {
@@ -194,11 +201,6 @@ void iLQR::fit(MatrixXd us)
         }
         regu = std::min(std::max(regu, min_regu), max_regu);
     }
-
-    //ROS_INFO_STREAM("Final fit | Cost " << _J <<  " | Final State " << _xs(_N, 0) << " " <<  _xs(_N, 1) << " " << _xs(_N, 2) << " | Iter " << iter << " | Regu " << regu);
-    
-    // ROS_INFO_STREAM(_xs);
-    // ROS_INFO_STREAM(_us);
 }
 
 void iLQR::_forward_pass(float alpha)
@@ -233,8 +235,6 @@ void iLQR::_forward_pass(float alpha)
 
         _xs_new.row(n+1) << result(0, 0), result(0, 1), result(0, 2);
 
-        //ROS_INFO_STREAM("Xs: " << _xs_new.row(n+1) << "(n=" << n << ")");
-        //ROS_INFO_STREAM("Us: " << _us_new.row(n) << "(n=" << n << ")");
     }
 }
 
@@ -306,8 +306,6 @@ void iLQR::_backward_pass(float regu)
     }
 
     _delta_J = J;
-    //ROS_INFO_STREAM("Final backward cost: " << J);
-
 }
 
 void iLQR::_rollout(bool type)
@@ -339,7 +337,6 @@ void iLQR::_rollout(bool type)
             result = _dynamic->get_ns(input);
         }
         _xs.row(n+1) << result(0, 0), result(0, 1), result(0, 2);
-        // ROS_INFO_STREAM("Xs: " << _xs.row(n+1) << "(n=" << n << ")");
     }
 }
 
@@ -351,27 +348,25 @@ double iLQR::_single_shooting(double err_heading)
     return (err_heading >= 0) ? -res : res;
 }
 
-double iLQR::_get_heading(geometry_msgs::Pose pose)
+double iLQR::_get_heading(geometry_msgs::msg::Pose pose)
 {    
     double roll, pitch, yaw;
 
-    tf::Quaternion q(pose.orientation.x,
-                     pose.orientation.y,
-                     pose.orientation.z,
-                     pose.orientation.w);
+    tf2::Quaternion q;
+    tf2::fromMsg(pose.orientation, q);
 
-    tf::Matrix3x3 m(q);
+    tf2::Matrix3x3 m(q);
     m.getRPY(roll, pitch, yaw);
 
     return yaw;
 }
 
-void iLQR::_goal_callback(const geometry_msgs::PoseStamped::ConstPtr& msg)
+void iLQR::_goal_callback(const geometry_msgs::msg::PoseStamped::SharedPtr msg)
 {
     _goal_msg = *msg;
 }
 
-void iLQR::_odom_callback(const nav_msgs::Odometry::ConstPtr& msg)
+void iLQR::_odom_callback(const nav_msgs::msg::Odometry::SharedPtr msg)
 {
     _odom_msg = *msg;
 }
