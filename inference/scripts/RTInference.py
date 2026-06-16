@@ -3,12 +3,21 @@
 import json
 import os
 import tempfile
+import ctypes
 
 import colorful as cf
 import cv2
 import matplotlib.pyplot as plt
 import numpy as np
 import rclpy
+from rclpy.executors import ExternalShutdownException
+
+_cusparselt_path = os.path.expanduser(
+    '~/.local/lib/python3.10/site-packages/nvidia/cusparselt/lib/libcusparseLt.so.0'
+)
+if os.path.exists(_cusparselt_path):
+    ctypes.CDLL(_cusparselt_path, mode=ctypes.RTLD_GLOBAL)
+
 import torch
 import torchvision.models as models
 from cv_bridge import CvBridge
@@ -25,9 +34,9 @@ class RTInference(Node):
 
         self.declare_parameter('model_path', './models')
         self.declare_parameter('run_id', '06-04-2024_21-22-37')
-        self.declare_parameter('scan_topic', '/terrasentia/scan')
-        self.declare_parameter('lidar_plot_topic', '/terrasentia/lidar_plot')
-        self.declare_parameter('crop_lines_topic', '/terrasentia/crop_lines')
+        self.declare_parameter('scan_topic', '/scan')
+        self.declare_parameter('lidar_plot_topic', '/lidar_plot')
+        self.declare_parameter('crop_lines_topic', '/crop_lines')
         self.declare_parameter('start_recording_on_start', False)
         self.declare_parameter(
             'start_recording_service', '/data_recording/start_recording'
@@ -111,7 +120,7 @@ class RTInference(Node):
 
         elapsed_time = (self.get_clock().now() - start_time).nanoseconds / 1e6
         if elapsed_time > 500:
-            self.get_logger().warn(cf.red(f'Max time ({elapsed_time})'))
+            self.get_logger().warn(str(cf.red(f'Max time ({elapsed_time})')))
             self.pub_image.publish(ros_image)
             return
 
@@ -119,7 +128,7 @@ class RTInference(Node):
         self.pub_lines.publish(crop_msg)
 
     def rt_inference_service(self, req):
-        self.get_logger().info(cf.yellow(f'Received request {req}'))
+        self.get_logger().info(str(cf.yellow(f'Received request {req}')))
 
         m1, m2, b1, b2 = self.response
         print(f'm1={m1:.2f}, m2={m2:.2f}, b1={b1:.2f}, b2={b2:.2f}')
@@ -280,9 +289,12 @@ def main(args=None):
     node = RTInference()
     try:
         rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':

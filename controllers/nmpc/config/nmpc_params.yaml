@@ -9,10 +9,11 @@ nmpc_node:
     "controller.NMPC.R_omega": 0.5
     "controller.NMPC.v_max": 0.8
     "controller.NMPC.omega_max": 1.2
-    "odom.topic": "/terrasentia/will/odom"
-    "odom.frame_id": "/terrasentia/will/odom"
-    goal_topic: "/terrasentia/goal"
-    path_topic: "/terrasentia/path"
-    cmd_vel_topic: "/terrasentia/cmd_vel"
-    time_topic: "/terrasentia/ilqr_time"
+    "odom.topic": "/odom"
+    "odom.frame_id": "odom"
+    goal_topic: "/goal"
+    path_topic: "/path"
+    cmd_vel_topic: "/cmd_vel"
+    time_topic: "/ilqr_time"
+    publish_cmd_vel: true
     rate_hz: 12.0

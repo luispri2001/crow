@@ -6,6 +6,8 @@ import math
 
 import colorful as cf
 import numpy as np
+if not hasattr(np, 'float'):
+    np.float = float
 from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Odometry
 from tf_transformations import euler_from_quaternion, quaternion_from_euler
@@ -56,14 +58,14 @@ class WpGen:
         self.D = waypoint_distance
         self.run_en = False
 
-        self.node.get_logger().info(cf.green('Waypoint Generator created!'))
+        self.node.get_logger().info(str(cf.green('Waypoint Generator created!')))
 
     def run(self, show=False, verbose=False):
         if not self.run_en:
             self.node.get_logger().debug('Without new crop lines')
             return
 
-        self.node.get_logger().info(cf.green('New crop lines'))
+        self.node.get_logger().info(str(cf.green('New crop lines')))
 
         m1 = self.line_msg.m1
         c1 = self.line_msg.b1
@@ -71,10 +73,10 @@ class WpGen:
         c2 = self.line_msg.b2
 
         self.node.get_logger().info(
-            cf.yellow(
+            str(cf.yellow(
                 f'Calculating waypoint (Line1 m={m1}, b={c1}; '
                 f'Line2 m={m2}, b={c2})'
-            )
+            ))
         )
 
         target = self.get_target(m1, m2, c1, c2)
@@ -84,7 +86,7 @@ class WpGen:
 
         x, y = target
 
-        self.node.get_logger().info(cf.orange(f'Y={y}, X={x}'))
+        self.node.get_logger().info(str(cf.orange(f'Y={y}, X={x}')))
 
         q = (
             self.odom_msg.pose.pose.orientation.x,

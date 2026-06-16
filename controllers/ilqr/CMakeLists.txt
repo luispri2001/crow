@@ -12,18 +12,34 @@ find_package(ament_cmake REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
+find_package(Python3 COMPONENTS Interpreter)
 find_package(rclcpp REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
 
+if(Python3_FOUND)
+  execute_process(
+    COMMAND ${Python3_EXECUTABLE} -c "import casadi, os; print(os.path.dirname(casadi.__file__))"
+    OUTPUT_VARIABLE CASADI_PYTHON_DIR
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+  )
+endif()
+
 find_path(CASADI_INCLUDE_DIR
   NAMES casadi/casadi.hpp
-  HINTS /usr/local/include $ENV{CASADI_PREFIX}/include
+  HINTS
+    ${CASADI_PYTHON_DIR}/include
+    /usr/local/include
+    $ENV{CASADI_PREFIX}/include
 )
 find_library(CASADI_LIBRARY
   NAMES casadi
-  HINTS /usr/local/lib $ENV{CASADI_PREFIX}/lib
+  HINTS
+    ${CASADI_PYTHON_DIR}
+    /usr/local/lib
+    $ENV{CASADI_PREFIX}/lib
 )
 
 if(NOT CASADI_INCLUDE_DIR OR NOT CASADI_LIBRARY)
@@ -61,6 +77,12 @@ target_link_libraries(${PROJECT_NAME}_node
   Eigen3::Eigen
   ${CASADI_LIBRARY}
   ${cpp_typesupport_target}
+)
+
+get_filename_component(CASADI_LIBRARY_DIR ${CASADI_LIBRARY} DIRECTORY)
+set_target_properties(${PROJECT_NAME}_node PROPERTIES
+  BUILD_RPATH "${CASADI_LIBRARY_DIR}"
+  INSTALL_RPATH "${CASADI_LIBRARY_DIR}"
 )
 
 install(TARGETS

@@ -18,7 +18,7 @@
 #include <casadi/casadi.hpp>
 #include <geometry_msgs/msg/pose.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
-#include <geometry_msgs/msg/twist_stamped.hpp>
+#include <geometry_msgs/msg/twist.hpp>
 #include <ilqr/msg/controller_time.hpp>
 #include <nav_msgs/msg/odometry.hpp>
 #include <nav_msgs/msg/path.hpp>
@@ -56,7 +56,11 @@ class iLQR
                _shoot;
 
         std::string _frame_id,
-                    _odom_topic;
+                    _odom_topic,
+                    _goal_topic,
+                    _path_topic,
+                    _cmd_vel_topic,
+                    _time_topic;
 
         Dynamics* _dynamic;
         Cost* _cost;
@@ -64,14 +68,14 @@ class iLQR
         rclcpp::Node::SharedPtr _node;
         rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr _odom_sub;
         rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr _goal_sub;
-        rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr _cmd_vel_pub;
+        rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr _cmd_vel_pub;
         rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr _path_pub;
         rclcpp::Publisher<ilqr::msg::ControllerTime>::SharedPtr _time_pub;
 
         geometry_msgs::msg::PoseStamped _goal_msg;
         nav_msgs::msg::Odometry _odom_msg;
         nav_msgs::msg::Path _path_msg;
-        geometry_msgs::msg::TwistStamped _cmd_vel_msg;
+        geometry_msgs::msg::Twist _cmd_vel_msg;
         ilqr::msg::ControllerTime _time_msg;
 
         VectorXd _x0,

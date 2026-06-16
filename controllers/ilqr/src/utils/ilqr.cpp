@@ -39,8 +39,12 @@ iLQR::iLQR(rclcpp::Node::SharedPtr node, Dynamics* dynamic, Cost* cost,
 
     _T = MatrixXd(3, 3);
 
-    _node->declare_parameter<std::string>("odom.topic", "/terrasentia/odom");
-    _node->declare_parameter<std::string>("odom.frame_id", "terrasentia/odom");
+    _node->declare_parameter<std::string>("odom.topic", "/odom");
+    _node->declare_parameter<std::string>("odom.frame_id", "odom");
+    _node->declare_parameter<std::string>("goal_topic", "/goal");
+    _node->declare_parameter<std::string>("path_topic", "/path");
+    _node->declare_parameter<std::string>("cmd_vel_topic", "/cmd_vel");
+    _node->declare_parameter<std::string>("time_topic", "/ilqr_time");
     _node->declare_parameter<int>("controller.iLQR.max_iter", 50);
     _node->declare_parameter<double>("controller.iLQR.tol", 0.01);
     _node->declare_parameter<double>("controller.iLQR.v_ref", 0.2);
@@ -51,6 +55,10 @@ iLQR::iLQR(rclcpp::Node::SharedPtr node, Dynamics* dynamic, Cost* cost,
 
     _node->get_parameter("odom.topic", _odom_topic);
     _node->get_parameter("odom.frame_id", _frame_id);
+    _node->get_parameter("goal_topic", _goal_topic);
+    _node->get_parameter("path_topic", _path_topic);
+    _node->get_parameter("cmd_vel_topic", _cmd_vel_topic);
+    _node->get_parameter("time_topic", _time_topic);
     _node->get_parameter("controller.iLQR.max_iter", _max_iter);
     _node->get_parameter("controller.iLQR.tol", tol);
     _node->get_parameter("controller.iLQR.v_ref", v_ref);
@@ -66,7 +74,7 @@ iLQR::iLQR(rclcpp::Node::SharedPtr node, Dynamics* dynamic, Cost* cost,
     _goal_msg.pose.orientation.w = 1.0;
 
     _goal_sub = _node->create_subscription<geometry_msgs::msg::PoseStamped>(
-        "/terrasentia/goal",
+        _goal_topic,
         10,
         std::bind(&iLQR::_goal_callback, this, std::placeholders::_1));
     _odom_sub = _node->create_subscription<nav_msgs::msg::Odometry>(
@@ -74,9 +82,9 @@ iLQR::iLQR(rclcpp::Node::SharedPtr node, Dynamics* dynamic, Cost* cost,
         10,
         std::bind(&iLQR::_odom_callback, this, std::placeholders::_1));
 
-    _path_pub = _node->create_publisher<nav_msgs::msg::Path>("/terrasentia/path", 5);
-    _cmd_vel_pub = _node->create_publisher<geometry_msgs::msg::TwistStamped>("/terrasentia/cmd_vel", 5);
-    _time_pub = _node->create_publisher<ilqr::msg::ControllerTime>("/terrasentia/ilqr_time", 5);
+    _path_pub = _node->create_publisher<nav_msgs::msg::Path>(_path_topic, 5);
+    _cmd_vel_pub = _node->create_publisher<geometry_msgs::msg::Twist>(_cmd_vel_topic, 5);
+    _time_pub = _node->create_publisher<ilqr::msg::ControllerTime>(_time_topic, 5);
 }
 
 void iLQR::run()
@@ -142,16 +150,14 @@ void iLQR::run()
         _path_msg.poses.push_back(pose);
     }
 
-    _path_pub.publish(_path_msg);
+    _path_pub->publish(_path_msg);
     _path_msg.poses.clear();
 
-    _cmd_vel_msg.twist.linear.x = _us(0, 0);
-    _cmd_vel_msg.twist.angular.z = _us(0, 1);
-    _cmd_vel_msg.header.stamp = _node->now();
-    _cmd_vel_msg.header.frame_id = _frame_id;
+    _cmd_vel_msg.linear.x = _us(0, 0);
+    _cmd_vel_msg.angular.z = _us(0, 1);
 
-    _cmd_vel_pub.publish(_cmd_vel_msg);
-    _time_pub.publish(_time_msg);
+    _cmd_vel_pub->publish(_cmd_vel_msg);
+    _time_pub->publish(_time_msg);
 
 }
 

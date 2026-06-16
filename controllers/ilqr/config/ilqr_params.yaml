@@ -24,5 +24,9 @@ ilqr_node:
     "controller.dynamics.dt": 0.1
     "controller.dynamics.model": "error-tracking"
 
-    "odom.topic": "/terrasentia/odom"
-    "odom.frame_id": "terrasentia/odom"
+    "odom.topic": "/odom"
+    "odom.frame_id": "odom"
+    goal_topic: "/goal"
+    path_topic: "/path"
+    cmd_vel_topic: "/cmd_vel"
+    time_topic: "/ilqr_time"

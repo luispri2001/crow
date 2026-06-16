@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 
 from wp_gen_core import WpGen
@@ -15,10 +16,10 @@ class WpGenNode(Node):
         self.declare_parameter('img_height', 244)
         self.declare_parameter('img_width', 244)
         self.declare_parameter('waypoint_distance', 1.0)
-        self.declare_parameter('odom_topic', '/terrasentia/odom')
-        self.declare_parameter('odom_frame_id', 'terrasentia/odom')
-        self.declare_parameter('crop_lines_topic', '/terrasentia/crop_lines')
-        self.declare_parameter('goal_topic', '/terrasentia/goal')
+        self.declare_parameter('odom_topic', '/odom')
+        self.declare_parameter('odom_frame_id', 'odom')
+        self.declare_parameter('crop_lines_topic', '/crop_lines')
+        self.declare_parameter('goal_topic', '/goal')
         self.declare_parameter('rate_hz', 8.0)
 
         self.wp_gen = WpGen(
@@ -43,9 +44,12 @@ def main(args=None):
     node = WpGenNode()
     try:
         rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':

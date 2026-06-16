@@ -5,7 +5,9 @@ import time
 
 import casadi as ca
 import numpy as np
-from geometry_msgs.msg import PoseStamped, TwistStamped
+if not hasattr(np, 'float'):
+    np.float = float
+from geometry_msgs.msg import PoseStamped, Twist
 from ilqr.msg import ControllerTime
 from nav_msgs.msg import Odometry, Path
 from tf_transformations import euler_from_quaternion, quaternion_from_euler
@@ -24,12 +26,13 @@ class NMPC:
         R_omega=1.0,
         v_max=1.0,
         omega_max=1.0,
-        odom_topic='/terrasentia/odom',
-        odom_frame_id='terrasentia/odom',
-        goal_topic='/terrasentia/goal',
-        path_topic='/terrasentia/path',
-        cmd_vel_topic='/terrasentia/cmd_vel',
-        time_topic='/terrasentia/ilqr_time',
+        odom_topic='/odom',
+        odom_frame_id='odom',
+        goal_topic='/goal',
+        path_topic='/path',
+        cmd_vel_topic='/cmd_vel',
+        time_topic='/ilqr_time',
+        publish_cmd_vel=True,
     ):
         self.node = node
         self.dt = dt
@@ -47,7 +50,8 @@ class NMPC:
         )
 
         self.path_publisher = node.create_publisher(Path, path_topic, 1)
-        self.cmd_vel_publisher = node.create_publisher(TwistStamped, cmd_vel_topic, 10)
+        self.publish_cmd_vel = publish_cmd_vel
+        self.cmd_vel_publisher = node.create_publisher(Twist, cmd_vel_topic, 10)
         self.time_cost_publisher = node.create_publisher(
             ControllerTime, time_topic, 10
         )
@@ -56,7 +60,7 @@ class NMPC:
         self.odom.pose.pose.orientation.w = 1.0
         self.goal = PoseStamped()
         self.goal.pose.orientation.w = 1.0
-        self.cmd_vel = TwistStamped()
+        self.cmd_vel = Twist()
         self.nmpc_time = ControllerTime()
 
         os.environ['IPOPT_NUM_THREADS'] = '5'
@@ -133,13 +137,12 @@ class NMPC:
             pose = self.pose_from_state(xi)
             path_msg.poses.append(pose)
 
-        self.cmd_vel.header.stamp = self.node.get_clock().now().to_msg()
-        self.cmd_vel.header.frame_id = self.odom_frame_id
-        self.cmd_vel.twist.linear.x = float(u[0][0])
-        self.cmd_vel.twist.angular.z = float(u[0][1])
+        self.cmd_vel.linear.x = float(u[0][0])
+        self.cmd_vel.angular.z = float(u[0][1])
 
         self.path_publisher.publish(path_msg)
-        # self.cmd_vel_publisher.publish(self.cmd_vel)
+        if self.publish_cmd_vel:
+            self.cmd_vel_publisher.publish(self.cmd_vel)
 
         elapsed_time = time.time() - start_time
         self.nmpc_time.time = float(elapsed_time)

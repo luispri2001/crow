@@ -15,7 +15,7 @@ bool init_dynamics(Dynamics& dynamic, const rclcpp::Node::SharedPtr& node)
     try {
         declare_and_get(node, "controller.dynamics.dt", dt);
         declare_and_get(node, "controller.dynamics.model", model);
-    } catch (const rclcpp::exceptions::ParameterTypeException& exc) {
+    } catch (const std::exception& exc) {
         RCLCPP_ERROR(node->get_logger(), "Invalid dynamics parameter type: %s", exc.what());
         return false;
     }
@@ -55,7 +55,7 @@ bool init_cost(Cost& cost, const rclcpp::Node::SharedPtr& node)
         declare_and_get(node, "controller.cost.omega_max", omega_max);
         declare_and_get(node, "controller.cost.eps", eps);
         declare_and_get(node, "controller.cost.t", t);
-    } catch (const rclcpp::exceptions::ParameterTypeException& exc) {
+    } catch (const std::exception& exc) {
         RCLCPP_ERROR(node->get_logger(), "Invalid cost parameter type: %s", exc.what());
         return false;
     }

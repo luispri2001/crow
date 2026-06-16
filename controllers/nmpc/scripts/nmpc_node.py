@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 
 from nmpc.nmpc_controller import NMPC
@@ -19,12 +20,13 @@ class NMPCNode(Node):
         self.declare_parameter('controller.NMPC.R_omega', 0.5)
         self.declare_parameter('controller.NMPC.v_max', 0.8)
         self.declare_parameter('controller.NMPC.omega_max', 1.2)
-        self.declare_parameter('odom.topic', '/terrasentia/will/odom')
-        self.declare_parameter('odom.frame_id', '/terrasentia/will/odom')
-        self.declare_parameter('goal_topic', '/terrasentia/goal')
-        self.declare_parameter('path_topic', '/terrasentia/path')
-        self.declare_parameter('cmd_vel_topic', '/terrasentia/cmd_vel')
-        self.declare_parameter('time_topic', '/terrasentia/ilqr_time')
+        self.declare_parameter('odom.topic', '/odom')
+        self.declare_parameter('odom.frame_id', 'odom')
+        self.declare_parameter('goal_topic', '/goal')
+        self.declare_parameter('path_topic', '/path')
+        self.declare_parameter('cmd_vel_topic', '/cmd_vel')
+        self.declare_parameter('time_topic', '/ilqr_time')
+        self.declare_parameter('publish_cmd_vel', True)
         self.declare_parameter('rate_hz', 12.0)
 
         self.control = NMPC(
@@ -44,6 +46,7 @@ class NMPCNode(Node):
             path_topic=self.get_parameter('path_topic').value,
             cmd_vel_topic=self.get_parameter('cmd_vel_topic').value,
             time_topic=self.get_parameter('time_topic').value,
+            publish_cmd_vel=self.get_parameter('publish_cmd_vel').value,
         )
 
         rate_hz = self.get_parameter('rate_hz').value
@@ -55,9 +58,12 @@ def main(args=None):
     node = NMPCNode()
     try:
         rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':

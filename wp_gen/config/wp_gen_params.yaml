@@ -5,8 +5,8 @@ wp_gen:
     img_height: 244
     img_width: 244
     waypoint_distance: 1.0
-    odom_topic: "/terrasentia/odom"
-    odom_frame_id: "terrasentia/odom"
-    crop_lines_topic: "/terrasentia/crop_lines"
-    goal_topic: "/terrasentia/goal"
+    odom_topic: "/odom"
+    odom_frame_id: "odom"
+    crop_lines_topic: "/crop_lines"
+    goal_topic: "/goal"
     rate_hz: 8.0
